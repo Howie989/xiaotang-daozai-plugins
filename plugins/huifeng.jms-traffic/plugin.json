@@ -3,7 +3,7 @@
   "name": "JMS 流量",
   "titleAccent": "流量",
   "author": "huifeng",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "api": 1,
   "runtime": "js",
   "entry": "main.js",

@@ -24,8 +24,14 @@ function size(bytes) {
     return Math.round(bytes / 1000) + " KB";
 }
 
+// 只把真正的数字或数字字符串当作读数。Number(null)、Number("")、Number(false) 都是 0，
+// 直接把接口里的 null / 空串 / 布尔值当成 0 会显示成「流量满额」，所以先卡类型。
 function number(value) {
-    const parsed = Number(value);
+    if (typeof value === "number") return Number.isFinite(value) ? value : NaN;
+    if (typeof value !== "string") return NaN;
+    const trimmed = value.trim();
+    if (!trimmed) return NaN;
+    const parsed = Number(trimmed);
     return Number.isFinite(parsed) ? parsed : NaN;
 }
 
@@ -38,9 +44,10 @@ function readCounter(source) {
     } catch {
         return { kind: "invalid" };
     }
-    const limit = number(data?.monthly_bw_limit_b);
-    const used = number(data?.bw_counter_b);
-    const resetDay = number(data?.bw_reset_day_of_month);
+    if (!data || typeof data !== "object" || Array.isArray(data)) return { kind: "invalid" };
+    const limit = number(data.monthly_bw_limit_b);
+    const used = number(data.bw_counter_b);
+    const resetDay = number(data.bw_reset_day_of_month);
     if (!(limit > 0) || !(used >= 0) || !(resetDay >= 1 && resetDay <= 31)) return { kind: "invalid" };
     return { kind: "ok", limit, used: Math.min(used, limit), resetDay };
 }
@@ -49,6 +56,13 @@ function missing(settings) {
     const key = String(settings?.id ?? "").trim();
     const service = String(settings?.service ?? "").trim();
     return !service || service === PLACEHOLDER_SERVICE || !key || key === PLACEHOLDER_ID;
+}
+
+// 没读到有效数据时把原 storage 原样带回：一次失败、一次空读数都不能把
+// 同一重置周期已经发过的提醒标记清掉，否则恢复读数后会重复提醒。
+function keepStorage(input) {
+    const storage = input.storage;
+    return storage && typeof storage === "object" ? storage : null;
 }
 
 function monthLength(year, month) {
@@ -182,7 +196,7 @@ function refresh(input) {
             status: { state: view.state, label: view.label },
             canvas: draw(state),
             pinned: { text: "JMS 剩余", value: view.value, icon: "chart" },
-            storage: input.storage ?? null
+            storage: keepStorage(input)
         };
     }
     const dateLabel = (state.reset.month + 1) + "月" + state.reset.day + "日 " + state.reset.time;
