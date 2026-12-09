@@ -36,8 +36,10 @@ function number(value) {
 }
 
 function readCounter(source) {
-    if (!source || source.status === "unconfigured") return { kind: "unconfigured" };
-    if (source.status !== "ready" || typeof source.text !== "string") return { kind: "offline" };
+    if (source?.status === "unconfigured") return { kind: "unauthorized" };
+    // 设置已填但宿主没交来源（已撤权或读取失败）时按暂不可用处理，
+    // 不要让用户去检查已经填好的设置。
+    if (!source || source.status !== "ready" || typeof source.text !== "string") return { kind: "offline" };
     let data;
     try {
         data = JSON.parse(source.text.trim());
@@ -114,6 +116,7 @@ function text(value, x, y, fontSize, options = {}) {
 function notice(kind) {
     const body = {
         unconfigured: ["还没有填服务编号和接口密钥", "在「设置 → JMS 流量」粘贴 API 链接里的 service 和 id"],
+        unauthorized: ["数据源还没有授权", "在插件详情的「授权数据源」里确认授权 justmysocks6.net"],
         offline: ["数据源暂不可用", "检查网络或代理，稍后会自动重试"],
         invalid: ["接口没有返回流量数据", "核对服务编号和接口密钥；面板不在 justmysocks6.net 时需改清单域名"]
     }[kind] ?? ["数据源暂不可用", "稍后会自动重试"];
@@ -171,7 +174,7 @@ function compute(input) {
     const warn = number(settings.warn);
     const warnPct = Number.isFinite(warn) ? Math.max(0, Math.min(90, warn)) : 15;
     const low = warnPct > 0 && 100 - usedPct <= warnPct;
-    const warned = input.storage?.warned === reset.at;
+    const warned = number(input.storage?.warned) === reset.at;
     const dateLabel = (reset.month + 1) + "月" + reset.day + "日 " + reset.time;
     return {
         kind: "ok", limit: counter.limit, used: counter.used, remain, usedPct, reset, offset,
@@ -189,9 +192,10 @@ function refresh(input) {
     if (state.kind !== "ok") {
         const view = {
             unconfigured: { state: "idle", label: "待填写服务编号和接口密钥", value: "待填写" },
+            unauthorized: { state: "idle", label: "数据源尚未授权", value: "待授权" },
             offline: { state: "offline", label: "数据源暂不可用", value: "暂不可用" },
             invalid: { state: "error", label: "接口返回异常", value: "接口异常" }
-        }[state.kind];
+        }[state.kind] ?? { state: "offline", label: "数据源暂不可用", value: "暂不可用" };
         return {
             status: { state: view.state, label: view.label },
             canvas: draw(state),
