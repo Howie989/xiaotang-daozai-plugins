@@ -3,7 +3,7 @@
   "name": "JMS 流量",
   "titleAccent": "流量",
   "author": "huifeng",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "api": 1,
   "runtime": "js",
   "entry": "main.js",
@@ -64,7 +64,7 @@
     },
     {
       "key": "id",
-      "label": "接口密钥（API 链接里的 id=）",
+      "label": "接口密钥（id=，等同订阅链接，请勿外传）",
       "type": "text",
       "default": "00000000-0000-0000-0000-000000000000"
     },

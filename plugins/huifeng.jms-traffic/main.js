@@ -116,9 +116,9 @@ function text(value, x, y, fontSize, options = {}) {
 function notice(kind) {
     const body = {
         unconfigured: ["还没有填服务编号和接口密钥", "在「设置 → JMS 流量」粘贴 API 链接里的 service 和 id"],
-        unauthorized: ["数据源还没有授权", "在插件详情的「授权数据源」里确认授权 justmysocks6.net"],
+        unauthorized: ["数据源还没有授权", "在插件详情的「授权数据源」里确认授权"],
         offline: ["数据源暂不可用", "检查网络或代理，稍后会自动重试"],
-        invalid: ["接口没有返回流量数据", "核对服务编号和接口密钥；面板不在 justmysocks6.net 时需改清单域名"]
+        invalid: ["接口没有返回流量数据", "核对服务编号和接口密钥；面板域名不同时需改清单域名"]
     }[kind] ?? ["数据源暂不可用", "稍后会自动重试"];
     return {
         height: 118,
